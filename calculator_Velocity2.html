@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Генератор замеров скорости по V</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+  .container { max-width: 1000px; margin: 0 auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+  h1 { text-align: center; color: #2c3e50; margin-bottom: 20px; font-size: 24px; }
+
+  .section { margin-bottom: 18px; }
+  .section-title { font-weight: bold; color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 4px; margin-bottom: 10px; font-size: 15px; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px 20px; }
+  .field { display: flex; align-items: center; gap: 8px; }
+  .field label { font-weight: bold; color: #34495e; font-size: 13px; white-space: nowrap; min-width: 110px; }
+  .field input, .field select { flex: 1; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+  .field input:focus, .field select:focus { outline: none; border-color: #3498db; }
+  .field input.manual { background: #fffacd; }
+  .field input[readonly] { background: #e9ecef; color: #495057; cursor: not-allowed; }
+  
+  .intra-group { background: #f8f9fa; padding: 12px; border-radius: 4px; border: 1px solid #e0e0e0; }
+  .intra-header { display: flex; align-items: center; gap: 15px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #ddd; }
+  .intra-row { display: flex; align-items: center; gap: 15px; margin-bottom: 8px; }
+  .intra-row:last-child { margin-bottom: 0; }
+  .intra-label { font-weight: bold; color: #34495e; font-size: 13px; min-width: 110px; }
+  .intra-col-label { min-width: 110px; }
+  .intra-col { flex: 1; text-align: center; font-size: 13px; color: #34495e; font-weight: bold; }
+  .intra-col input { width: 100%; max-width: 120px; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; text-align: center; }
+  .intra-col input:focus { outline: none; border-color: #3498db; }
+  .intra-col input.manual { background: #fffacd; }
+
+  .unit-row { display: flex; align-items: center; gap: 15px; margin-top: 6px; padding-left: 0; }
+  .unit-row label { font-weight: normal; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 4px; }
+  .unit-row input[type="radio"] { margin: 0; }
+
+  .btn { padding: 10px 28px; border: none; border-radius: 4px; font-size: 15px; cursor: pointer; margin: 4px; }
+  .btn-primary { background: #3498db; color: white; }
+  .btn-primary:hover { background: #2980b9; }
+  .btn-secondary { background: #9b59b6; color: white; font-weight: bold; }
+  .btn-secondary:hover { background: #8e44ad; }
+  .btn-success { background: #27ae60; color: white; }
+  .button-group { text-align: center; margin: 15px 0; }
+
+  .info-box { padding: 12px; border-radius: 4px; margin: 12px 0; border-left: 4px solid #3498db; font-size: 13px; }
+  .info-box.error { background: #fde8e8; border-left-color: #e74c3c; }
+  .info-box.success { background: #e8f8e8; border-left-color: #27ae60; }
+
+  .results-bar { background: #fffacd; padding: 12px; border-radius: 4px; margin: 12px 0; border-left: 4px solid #f39c12; }
+  .results-bar table { width: 100%; margin: 0; border-collapse: collapse; }
+  .results-bar td { border: none; padding: 4px 10px; font-size: 13px; text-align: center; }
+
+  table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+  th, td { border: 1px solid #ddd; padding: 5px 8px; text-align: center; font-size: 13px; }
+  th { background: #3498db; color: white; }
+  td input { width: 65px; border: none; text-align: center; font-size: 13px; padding: 3px; }
+  td input:focus { outline: 2px solid #3498db; background: #fffacd; }
+
+  .dev-good { color: #27ae60; font-weight: bold; }
+  .dev-bad { color: #e74c3c; font-weight: bold; }
+
+  .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+  .modal-content { background: white; margin: 5% auto; padding: 25px; border-radius: 8px; width: 80%; max-width: 760px; max-height: 80vh; overflow-y: auto; position: relative; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; cursor: move; }
+  .modal-header h2 { color: #2c3e50; font-size: 18px; }
+  .close { font-size: 26px; cursor: pointer; color: #999; }
+  .close:hover { color: #e74c3c; }
+  .formula-block { background: #f8f9fa; padding: 12px; margin: 8px 0; border-radius: 4px; border-left: 3px solid #3498db; }
+  .formula-block h3 { color: #2c3e50; margin-bottom: 8px; font-size: 14px; }
+  .formula { font-family: 'Courier New', monospace; background: #fffacd; padding: 8px; margin: 4px 0; border-radius: 3px; font-size: 13px; }
+  
+   /* Мобильная адаптация */
+  @media (max-width: 768px) {
+    body { padding: 10px; }
+    .container { padding: 15px; }
+    h1 { font-size: 20px; }
+    
+    /* Все поля в одну колонку */
+    .fields { 
+      grid-template-columns: 1fr; 
+      gap: 12px; 
+    }
+    .field { 
+      flex-direction: column; 
+      align-items: flex-start; 
+    }
+    .field label { 
+      min-width: auto; 
+      margin-bottom: 4px; 
+    }
+    .field input, .field select { 
+      width: 100%; 
+    }
+    
+    /* Компактный блок "Интервал внутри точек" */
+    .intra-header { display: none; } /* Скрываем верхние заголовки */
+    
+    .intra-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr; /* Две колонки */
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .intra-row:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+    
+    /* Заголовок строки ("Вниз от Vср:" / "Вверх от Vср:") на всю ширину */
+    .intra-label {
+      grid-column: 1 / -1;
+      font-size: 14px;
+      font-weight: bold;
+      color: #34495e;
+      margin-bottom: 4px;
+    }
+    
+    .intra-col {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    /* Подпись над первым инпутом (Мёртвая зона) */
+    .intra-col:nth-child(2)::before {
+      content: 'Мёртвая зона';
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 4px;
+      font-weight: normal;
+    }
+    
+    /* Подпись над вторым инпутом (Макс отклонения) */
+    .intra-col:nth-child(3)::before {
+      content: 'Макс отклонения';
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 4px;
+      font-weight: normal;
+    }
+    
+    .intra-col input {
+      width: 100%;
+      max-width: 100%;
+      padding: 8px; /* Удобнее нажимать пальцем */
+      text-align: center;
+    }
+    
+    /* Остальные мобильные правки */
+    .results-bar table { font-size: 12px; }
+    .results-bar td { padding: 4px; }
+    table { font-size: 12px; }
+    th, td { padding: 6px 4px; }
+    .btn { width: 100%; margin: 6px 0; }
+  }
+  #deviation_display.dev-good { color: #27ae60; }
+#deviation_display.dev-bad { color: #e74c3c; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Генератор замеров скорости по V</h1>
+
+  <div class="section">
+    <div class="section-title">Параметры воздуховода</div>
+    <div class="fields">
+      <div class="field">
+        <label>Форма:</label>
+        <select id="shape">
+          <option value="circle">Круг</option>
+          <option value="rectangle">Прямоугольник</option>
+        </select>
+      </div>
+      <div class="field" id="diameter-group">
+        <label>Диаметр D (мм):</label>
+        <input type="number" id="diameter" value="315" min="50" max="2000">
+      </div>
+      <div class="field" id="width-group" style="display:none;">
+        <label>Ширина A (мм):</label>
+        <input type="number" id="width" value="400" min="50" max="3000">
+      </div>
+      <div class="field" id="height-group" style="display:none;">
+        <label>Высота B (мм):</label>
+        <input type="number" id="height" value="300" min="50" max="3000">
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Расходы и скорости</div>
+    <div class="fields">
+      <div class="field">
+        <label>L проект (м³/ч):</label>
+        <input type="number" id="L_project" value="2600" step="0.01">
+      </div>
+      <div class="field">
+        <label>V факт (м/с) [Ввод]:</label>
+        <input type="number" id="V_actual" value="8.50" step="0.01">
+      </div>
+<div class="field">
+  <label>L факт (расчётный):</label>
+  <input type="text" id="L_actual_calc" readonly value="0.00">
+</div>
+<div class="field">
+  <label>Отклонение:</label>
+  <input type="text" id="deviation_display" readonly value="—" style="font-weight: bold;">
+</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Интервал скорости между точками (вертикально)</div>
+    <div class="fields">
+      <div class="field">
+        <label title="Минимальное значение скорости при замере">Нижний предел от Vср:</label>
+        <input type="number" id="inter_min" value="0.81" step="0.01" min="0">
+      </div>
+      <div class="field">
+        <label title="Максимальное значение скорости при замере">Верхний предел от Vср:</label>
+        <input type="number" id="inter_max" value="1.20" step="0.01" min="0">
+      </div>
+    </div>
+    <div class="unit-row">
+      <label title="Коэффициент умножается на Vср"><input type="radio" name="inter_unit" value="ratio" checked> Коэффициент</label>
+      <label title="Прямое значение в м/с"><input type="radio" name="inter_unit" value="ms"> м/с</label>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Интервал скорости внутри трех точек (горизонтально), м/с</div>
+    <div class="intra-group">
+      <div class="intra-header">
+        <div class="intra-col-label"></div>
+        <div class="intra-col">Мёртвая зона</div>
+        <div class="intra-col">Макс отклонения</div>
+      </div>
+      <div class="intra-row">
+        <div class="intra-label">Вниз от Vср:</div>
+        <div class="intra-col">
+          <input type="number" id="dead_down" value="0.00" step="0.01" min="0" title="Диапазон [Vср−X; Vср], куда замеры не попадают. 0 = запрета нет">
+        </div>
+        <div class="intra-col">
+          <input type="number" id="max_down" value="0.10" step="0.01" min="0" title="Максимальное отклонение замера вниз от Vср">
+        </div>
+      </div>
+      <div class="intra-row">
+        <div class="intra-label">Вверх от Vср:</div>
+        <div class="intra-col">
+          <input type="number" id="dead_up" value="0.00" step="0.01" min="0" title="Диапазон [Vср; Vср+X], куда замеры не попадают. 0 = запрета нет">
+        </div>
+        <div class="intra-col">
+          <input type="number" id="max_up" value="0.15" step="0.01" min="0" title="Максимальное отклонение замера вверх от Vср">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="button-group">
+    <button class="btn btn-primary" onclick="generate()">Сгенерировать замеры</button>
+  </div>
+
+  <div id="info-box"></div>
+  <div id="results-bar"></div>
+  <div id="table-container"></div>
+
+  <div class="button-group" id="action-buttons" style="display:none;">
+    <button class="btn btn-success" onclick="recalculate()">Пересчитать</button>
+    <button class="btn btn-secondary" onclick="showCalculations()">Показать расчёты</button>
+    <button class="btn btn-primary" onclick="exportToExcel()">Экспорт в Excel</button>
+  </div>
+</div>
+
+<div id="modal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header" id="modal-header">
+      <h2>Расчёты</h2>
+      <span class="close" onclick="closeModal()">&times;</span>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+let currentData = null;
+let numPoints = 0;
+let manualInter = false, manualIntra = false;
+
+function roundHalfUp(x) {
+  return Math.floor(x * 100 + 0.5) / 100;
+} 
+
+function getDefaultValues(points) {
+  switch(points) {
+    case 4:  return { interMin: 0.81, interMax: 1.18, deadDown: 0.00, maxDown: 0.10, deadUp: 0.00, maxUp: 0.15 };
+    case 8:  return { interMin: 0.78, interMax: 1.22, deadDown: 0.00, maxDown: 0.10, deadUp: 0.00, maxUp: 0.15 };
+    case 16: return { interMin: 0.76, interMax: 1.24, deadDown: 0.00, maxDown: 0.10, deadUp: 0.00, maxUp: 0.15 };
+    default: return { interMin: 0.83, interMax: 1.17, deadDown: 0.00, maxDown: 0.10, deadUp: 0.00, maxUp: 0.15 };
+  }
+}
+
+function determinePoints() {
+  const shape = document.getElementById('shape').value;
+  const diameter = parseFloat(document.getElementById('diameter').value);
+  const width = parseFloat(document.getElementById('width').value);
+  const height = parseFloat(document.getElementById('height').value);
+  if (shape === 'circle') {
+    if (!diameter) return 0;
+    return diameter <= 300 ? 4 : 8;
+  } else {
+    if (!width || !height) return 0;
+    const area = (width / 1000) * (height / 1000);
+    return (width <= 200 && height <= 200) || area < 0.02 ? 4 : 16;
+  }
+}
+
+function applyDefaults() {
+  const p = determinePoints();
+  const d = getDefaultValues(p);
+
+  const interMinField = document.getElementById('inter_min');
+  const interMaxField = document.getElementById('inter_max');
+
+  if (!manualInter) {
+    interMinField.value = d.interMin;
+    interMaxField.value = d.interMax;
+    interMinField.classList.remove('manual');
+    interMaxField.classList.remove('manual');
+  }
+
+  const deadDownField = document.getElementById('dead_down');
+  const maxDownField = document.getElementById('max_down');
+  const deadUpField = document.getElementById('dead_up');
+  const maxUpField = document.getElementById('max_up');
+
+  if (!manualIntra) {
+    deadDownField.value = d.deadDown;
+    maxDownField.value = d.maxDown;
+    deadUpField.value = d.deadUp;
+    maxUpField.value = d.maxUp;
+    deadDownField.classList.remove('manual');
+    maxDownField.classList.remove('manual');
+    deadUpField.classList.remove('manual');
+    maxUpField.classList.remove('manual');
+  }
+}
+
+['inter_min','inter_max'].forEach(id => {
+  document.getElementById(id).addEventListener('input', function(){
+    manualInter = true;
+    this.classList.add('manual');
+    const val = parseFloat(this.value);
+    if (!isNaN(val) && val < 0) {
+      document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Значение не может быть отрицательным. Введите число ≥ 0.</div>';
+      this.value = '';
+      this.classList.remove('manual');
+      manualInter = false;
+    }
+  });
+});
+['dead_down','max_down','dead_up','max_up'].forEach(id => {
+  document.getElementById(id).addEventListener('input', function(){ manualIntra = true; this.classList.add('manual'); });
+});
+
+document.getElementById('shape').addEventListener('change', function() {
+  const isCircle = this.value === 'circle';
+  document.getElementById('diameter-group').style.display = isCircle ? 'flex' : 'none';
+  document.getElementById('width-group').style.display = isCircle ? 'none' : 'flex';
+  document.getElementById('height-group').style.display = isCircle ? 'none' : 'flex';
+  applyDefaults();
+});
+['diameter','width','height'].forEach(id => {
+  document.getElementById(id).addEventListener('input', applyDefaults);
+});
+
+// Автоматический пересчет L_факт при изменении V_факт или размеров
+function updateLActualCalc() {
+  const shape = document.getElementById('shape').value;
+  const diameter = parseFloat(document.getElementById('diameter').value);
+  const width = parseFloat(document.getElementById('width').value);
+  const height = parseFloat(document.getElementById('height').value);
+  const V_actual = parseFloat(document.getElementById('V_actual').value);
+
+  if (!V_actual) {
+    document.getElementById('L_actual_calc').value = "0.00";
+    return;
+  }
+
+let area;
+if (shape === 'circle') {
+  if (!diameter) return;
+  area = Math.PI * Math.pow(diameter / 2000, 2);
+} else {
+  if (!width || !height) return;
+  area = (width / 1000) * (height / 1000);
+}
+area = Math.round(area * 10000) / 10000; // округляем площадь как в generate()
+
+const L_calc = roundHalfUp(V_actual * area * 3600);
+document.getElementById('L_actual_calc').value = L_calc.toFixed(2);
+
+// Расчёт отклонения от округлённого значения
+const L_project = parseFloat(document.getElementById('L_project').value);
+const devField = document.getElementById('deviation_display');
+if (L_project && L_project > 0) {
+  const dev = ((L_calc - L_project) / L_project * 100).toFixed(1);
+  devField.value = dev + '%';
+  devField.className = Math.abs(dev) <= 10 ? 'dev-good' : 'dev-bad';
+} else {
+  devField.value = '—';
+  devField.className = '';
+}
+
+}
+
+document.getElementById('V_actual').addEventListener('input', updateLActualCalc);
+document.getElementById('L_project').addEventListener('input', updateLActualCalc);
+['diameter','width','height','shape'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateLActualCalc);
+  document.getElementById(id).addEventListener('change', updateLActualCalc);
+});
+
+function generate() {
+  const shape = document.getElementById('shape').value;
+  const diameter = parseFloat(document.getElementById('diameter').value);
+  const width = parseFloat(document.getElementById('width').value);
+  const height = parseFloat(document.getElementById('height').value);
+  const L_project = parseFloat(document.getElementById('L_project').value);
+  const V_actual_input = parseFloat(document.getElementById('V_actual').value);
+
+  numPoints = determinePoints();
+  if (numPoints === 0) {
+    document.getElementById('info-box').innerHTML = '<div class="info-box error">Заполните размеры воздуховода!</div>';
+    return;
+  }
+  if (!L_project || !V_actual_input) {
+    document.getElementById('info-box').innerHTML = '<div class="info-box error">Заполните проектный расход и фактическую скорость!</div>';
+    return;
+  }
+
+  let area;
+  if (shape === 'circle') area = Math.PI * Math.pow(diameter / 2000, 2);
+  else area = (width / 1000) * (height / 1000);
+  const area_rounded = Math.round(area * 10000) / 10000; 
+  
+const L_actual_calc = roundHalfUp(V_actual_input * area_rounded * 3600);
+document.getElementById('L_actual_calc').value = L_actual_calc.toFixed(2);
+
+  const deviation = Math.abs((L_actual_calc - L_project) / L_project * 100);
+  if (deviation > 10) {
+    document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Отклонение расчётного L_факт от проектного: <b>' + deviation.toFixed(1) + '%</b> (допустимо ≤10%). Проверьте введенную скорость.</div>';
+    return;
+  }
+
+  const V_target = V_actual_input; // Теперь цель - это введенная скорость
+
+  const interUnit = document.querySelector('input[name="inter_unit"]:checked').value;
+  const defaults = getDefaultValues(numPoints);
+
+  let interMin, interMax;
+  const iMinRaw = parseFloat(document.getElementById('inter_min').value) || defaults.interMin;
+  const iMaxRaw = parseFloat(document.getElementById('inter_max').value) || defaults.interMax;
+  
+  if (interUnit === 'ms') {
+    if (iMinRaw < 0) {
+      document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Минимальное значение межточечного интервала не может быть отрицательным.</div>';
+      return;
+    }
+    interMin = iMinRaw;
+    interMax = iMaxRaw;
+  } else {
+    if (iMinRaw < 0) {
+      document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Коэффициент не может быть отрицательным.</div>';
+      return;
+    }
+    interMin = V_target * iMinRaw;
+    interMax = V_target * iMaxRaw;
+  }
+
+  if (interMax <= interMin) {
+    document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Максимальное значение должно быть больше минимального.</div>';
+    return;
+  }
+
+  const rawDeadDown = document.getElementById('dead_down').value.trim();
+  const rawMaxDown = document.getElementById('max_down').value.trim();
+  const rawDeadUp = document.getElementById('dead_up').value.trim();
+  const rawMaxUp = document.getElementById('max_up').value.trim();
+
+  const deadDown = rawDeadDown === '' ? 0 : parseFloat(rawDeadDown);
+  const maxDown = rawMaxDown === '' ? 0.10 : parseFloat(rawMaxDown);
+  const deadUp = rawDeadUp === '' ? 0 : parseFloat(rawDeadUp);
+  const maxUp = rawMaxUp === '' ? 0.15 : parseFloat(rawMaxUp);
+
+  if (isNaN(deadDown) || isNaN(maxDown) || isNaN(deadUp) || isNaN(maxUp)) {
+    document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Внутриточечный интервал: в полях должны быть числа.</div>';
+    return;
+  }
+
+  if (deadDown < 0 || maxDown < 0 || deadUp < 0 || maxUp < 0) {
+    document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Значения внутриточечного интервала не могут быть отрицательными.</div>';
+    return;
+  }
+  if (maxDown < deadDown || maxUp < deadUp) {
+    document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Максимальное отклонение должно быть больше или равно мёртвой зоне.</div>';
+    return;
+  }
+  if (maxDown === 0 && maxUp === 0) {
+    document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Оба максимальных отклонения равны нулю. Замеры не смогут отличаться от базы. Укажите хотя бы одно ненулевое значение.</div>';
+    return;
+  }
+
+  const minRangeNeeded = (numPoints - 1) * 0.05;
+  if ((interMax - interMin) < minRangeNeeded) {
+    document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Межточечный диапазон слишком узкий (' + interMin.toFixed(2) + ' – ' + interMax.toFixed(2) + ' м/с). Для ' + numPoints + ' точек с разницей ≥0.05 м/с нужен диапазон минимум ' + minRangeNeeded.toFixed(2) + ' м/с. Расширьте интервал или уменьшите число точек.</div>';
+    return;
+  }
+
+  const bases = [];
+  const maxAttempts = 10000;
+  for (let i = 0; i < numPoints; i++) {
+    let base;
+    let tries = 0;
+    do {
+      base = interMin + Math.random() * (interMax - interMin);
+      tries++;
+    } while (bases.some(b => Math.abs(b - base) < 0.05) && tries < maxAttempts);
+    if (tries >= maxAttempts) {
+      document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Не удалось сгенерировать ' + numPoints + ' уникальных точек в диапазоне ' + interMin.toFixed(2) + ' – ' + interMax.toFixed(2) + ' м/с. Расширьте интервал.</div>';
+      return;
+    }
+    bases.push(base);
+  }
+  const sumBase = bases.reduce((a,b)=>a+b,0);
+  let diff = V_target * numPoints - sumBase;
+  
+  if (V_target < interMin || V_target > interMax) {
+    document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Целевая скорость Vср = ' + V_target.toFixed(2) + ' м/с выходит за заданный диапазон ' + interMin.toFixed(2) + '–' + interMax.toFixed(2) + ' м/с. Измените пределы или расход.</div>';
+    return;
+  }
+
+  let guard = 0;
+  while (Math.abs(diff) > 0.005 && guard < 50000) {
+    guard++;
+    const order = bases.map((_, i) => i).sort(() => Math.random() - 0.5);
+    let moved = false;
+    for (const i of order) {
+      const adj = diff > 0 ? 0.01 : -0.01;
+      const nb = bases[i] + adj;
+      if (nb >= interMin && nb <= interMax) {
+        bases[i] = Math.round(nb * 100) / 100;
+        diff -= adj;
+        moved = true;
+        if (Math.abs(diff) <= 0.005) break;
+      }
+    }
+    if (!moved) break;
+  }
+
+  if (Math.abs(diff) > 0.05) {
+    document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Невозможно выдержать среднюю скорость ' + V_target.toFixed(2) + ' м/с в жёстких границах ' + interMin.toFixed(2) + '–' + interMax.toFixed(2) + ' м/с. Расширьте межточечный интервал.</div>';
+    return;
+  }
+
+  const measurements = [];
+  for (let i = 0; i < numPoints; i++) {
+    const base = bases[i];
+    const row = [];
+    for (let j = 0; j < 3; j++) {
+      let value;
+      let tries = 0;
+      do {
+        const side = Math.random() > 0.5 ? 'up' : 'down';
+        if (side === 'down') {
+          const minVal = Math.max(interMin, base - maxDown);
+          const maxVal = base - deadDown;
+          if (maxVal > minVal) {
+            value = minVal + Math.random() * (maxVal - minVal);
+          } else {
+            value = Math.max(interMin, base - (deadDown + Math.random() * (maxDown - deadDown)));
+          }
+        } else {
+          const effectiveMaxUp = Math.min(maxUp, interMax - base);
+          const minVal = base + deadUp;
+          const maxVal = base + effectiveMaxUp;
+          if (maxVal > minVal) {
+            value = minVal + Math.random() * (maxVal - minVal);
+          } else {
+            value = Math.min(interMax, base + (deadUp + Math.random() * Math.max(0, maxUp - deadUp)));
+          }
+        }
+        tries++;
+      } while (row.some(v => Math.abs(v - value) < 0.01) && tries < maxAttempts);
+      
+      if (tries >= maxAttempts) {
+        let fallback = base + (Math.random() > 0.5 ? 0.01 : -0.01);
+        value = Math.max(interMin, Math.min(interMax, fallback));
+      }
+      let v = Math.round(value * 100) / 100;
+      v = Math.min(interMax, Math.max(interMin, v));
+      row.push(v);
+    }
+    measurements.push(row);
+  }
+
+    // === НАЧАЛО ЗАМЕНЫ: Гарантированная точная средняя скорость ===
+  const count = numPoints * 3;
+  const targetSum = Math.round(V_target * count * 100) / 100; // Идеальная сумма для точной средней
+  
+  let success = false;
+  let finalMeasurements = [];
+  
+  for (let attempt = 0; attempt < 2000; attempt++) {
+    let tempM = [];
+    let currentSum = 0;
+    let valid = true;
+    
+    // Генерируем все замеры, кроме последнего
+    for (let i = 0; i < count - 1; i++) {
+      const r = Math.floor(i / 3), c = i % 3;
+      const base = bases[r];
+      let val, ok = false, tries = 0;
+      
+      while (tries < 50 && !ok) {
+        tries++;
+        const side = Math.random() > 0.5 ? 'up' : 'down';
+        let minVal, maxVal;
+        if (side === 'down') {
+          minVal = Math.max(interMin, base - maxDown);
+          maxVal = base - deadDown;
+        } else {
+          minVal = base + deadUp;
+          maxVal = base + Math.min(maxUp, interMax - base);
+        }
+        val = Math.round((minVal + Math.random() * (maxVal - minVal)) * 100) / 100;
+        
+        // Проверка на дубликаты в текущей строке (точке)
+        const isDup = tempM.slice(r * 3, r * 3 + c).some(v => Math.abs(v - val) < 0.005);
+        if (!isDup && val >= interMin && val <= interMax) {
+          ok = true;
+        }
+      }
+      if (!ok) { valid = false; break; }
+      tempM.push(val);
+      currentSum += val;
+    }
+    
+    if (!valid) continue; // Не получилось, пробуем новую генерацию
+    
+    // Вычисляем последнее значение, чтобы сумма была ИДЕАЛЬНОЙ
+    let lastVal = Math.round((targetSum - currentSum) * 100) / 100;
+    const lastR = Math.floor((count - 1) / 3), lastC = (count - 1) % 3;
+    const lastBase = bases[lastR];
+    
+    // Проверяем валидность последнего значения
+    const inDeadZone = lastVal > (lastBase - deadDown) && lastVal < (lastBase + deadUp);
+    const isDup = tempM.slice(lastR * 3, lastR * 3 + lastC).some(v => Math.abs(v - lastVal) < 0.005);
+    const inBounds = lastVal >= interMin && lastVal <= interMax;
+    
+    if (!inDeadZone && !isDup && inBounds && lastVal > 0) {
+      tempM.push(lastVal);
+      finalMeasurements = tempM;
+      success = true;
+      break; // Успех! Сумма идеально сходится.
+    }
+  }
+  
+  if (!success) {
+    document.getElementById('info-box').innerHTML = '<div class="info-box error">⚠️ Не удалось подобрать значения для идеальной средней скорости. Попробуйте расширить межточечный интервал.</div>';
+    return;
+  }
+  
+  // Преобразуем плоский массив обратно в структуру по точкам
+  for (let i = 0; i < numPoints; i++) {
+    measurements[i] = [
+      finalMeasurements[i * 3],
+      finalMeasurements[i * 3 + 1],
+      finalMeasurements[i * 3 + 2]
+    ];
+  }
+  // === КОНЕЦ ЗАМЕНЫ ===
+  
+  const rows = measurements.map((v, i) => ({ index: i + 1, values: v }));
+  shuffleArray(rows);
+  rows.forEach((r, i) => r.index = i + 1);
+
+  totalSum = 0;
+  rows.forEach(row => row.values.forEach(v => totalSum += v));
+  const V_actual_result = roundHalfUp(totalSum / (numPoints * 3));
+  const L_calc_final = roundHalfUp(V_actual_result * area_rounded * 3600);
+
+  currentData = { shape, diameter, width, height, L_project, V_actual_input, L_actual_calc: L_calc_final, V_target: V_actual_result, area: area_rounded, measurements: rows, numPoints, interMin, interMax, deadDown, maxDown, deadUp, maxUp, interUnit };
+  renderTable();
+  updateResultsBar();
+  document.getElementById('action-buttons').style.display = 'block';
+  document.getElementById('info-box').innerHTML = '<div class="info-box success">✓ Сгенерировано ' + numPoints + ' точек, ' + (numPoints * 3) + ' замеров. Площадь сечения: ' + area_rounded.toFixed(4) + ' м²</div>';
+}
+
+function renderTable() {
+  let html = '<table><thead><tr><th>№ точки</th><th>Замер 1 (м/с)</th><th>Замер 2 (м/с)</th><th>Замер 3 (м/с)</th></tr></thead><tbody>';
+  currentData.measurements.forEach((row, i) => {
+    html += '<tr><td>' + row.index + '</td>';
+    row.values.forEach((v, j) => { html += '<td><input type="number" step="0.01" value="' + v.toFixed(2) + '" data-row="' + i + '" data-col="' + j + '"></td>'; });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('table-container').innerHTML = html;
+}
+
+function updateResultsBar() {
+  const { V_target, L_actual_calc, L_project } = currentData;
+  const deviation = ((L_actual_calc - L_project) / L_project * 100).toFixed(1);
+  const devClass = Math.abs(deviation) <= 10 ? 'dev-good' : 'dev-bad';
+  document.getElementById('results-bar').innerHTML = '<div class="results-bar"><table><tr><td><b>V ср.: ' + V_target.toFixed(2) + ' м/с</b></td><td><b>L факт: ' + L_actual_calc.toFixed(2) + ' м³/ч</b></td><td><b>Отклонение L: <span class="' + devClass + '">' + deviation + '%</span></b></td></tr></table></div>';
+}
+
+function recalculate() {
+  document.querySelectorAll('#table-container input').forEach(input => {
+    const row = parseInt(input.dataset.row), col = parseInt(input.dataset.col);
+    const value = parseFloat(input.value);
+    if (!isNaN(value)) currentData.measurements[row].values[col] = value;
+  });
+  let totalSum = 0;
+  currentData.measurements.forEach(row => row.values.forEach(v => totalSum += v));
+  const V_actual_result = roundHalfUp(totalSum / (currentData.numPoints * 3));
+  const L_calc_final = roundHalfUp(V_actual_result * currentData.area * 3600);
+  
+  currentData.V_target = V_actual_result;
+  currentData.L_actual_calc = L_calc_final;
+  
+  const deviation = ((L_calc_final - currentData.L_project) / currentData.L_project * 100).toFixed(1);
+  const devClass = Math.abs(deviation) <= 10 ? 'dev-good' : 'dev-bad';
+  document.getElementById('results-bar').innerHTML = '<div class="results-bar"><table><tr><td><b>V ср. расч.: ' + V_actual_result.toFixed(2) + ' м/с</b></td><td><b>L факт: ' + L_calc_final.toFixed(2) + ' м³/ч</b></td><td><b>Отклонение L: <span class="' + devClass + '">' + deviation + '%</span></b></td></tr></table></div>';
+  renderTable();
+}
+
+function showCalculations() {
+  const { V_target, L_actual_calc, L_project, area, interMin, interMax, deadDown, maxDown, deadUp, maxUp, interUnit, numPoints, V_actual_input } = currentData;
+
+  let sumAll = 0;
+  currentData.measurements.forEach(row => row.values.forEach(v => sumAll += v));
+  const countAll = numPoints * 3;
+  const avgRaw = sumAll / countAll;
+  const avgRounded = roundHalfUp(avgRaw);
+
+  const L_from_V = avgRounded * area * 3600;
+  const L_rounded = roundHalfUp(L_from_V);
+  const deviation = ((L_rounded - L_project) / L_project * 100).toFixed(1);
+
+  let html = '<div class="formula-block"><h3>1. Площадь сечения</h3>';
+  if (currentData.shape === 'circle') {
+    html += '<div class="formula">S = π × (D/2)² = π × (' + currentData.diameter + '/2000)² = ' + area.toFixed(4) + ' м²</div>';
+  } else {
+    html += '<div class="formula">S = A × B = (' + currentData.width + '/1000) × (' + currentData.height + '/1000) = ' + area.toFixed(4) + ' м²</div>';
+  }
+  html += '</div>';
+
+  html += '<div class="formula-block"><h3>2. Средняя скорость из сгенерированной таблицы</h3>';
+  html += '<div class="formula">Σ замеров = ' + sumAll.toFixed(2) + ' м/с</div>';
+  html += '<div class="formula">Количество замеров = ' + numPoints + ' точек × 3 = ' + countAll + '</div>';
+  html += '<div class="formula">Среднее = ' + sumAll.toFixed(2) + ' / ' + countAll + ' = ' + avgRaw.toFixed(4) + ' м/с</div>';
+  html += '<div class="formula">Округление: <b>V<sub>ср</sub> = ' + avgRounded.toFixed(2) + ' м/с</b></div>';
+  html += '</div>';
+
+  html += '<div class="formula-block"><h3>3. Фактический расход из Vср</h3>';
+  html += '<div class="formula">L<sub>факт</sub> = V<sub>ср</sub> × S × 3600 = ' + avgRounded.toFixed(2) + ' × ' + area.toFixed(4) + ' × 3600 = ' + L_from_V.toFixed(4) + ' м³/ч → <b>' + L_rounded.toFixed(2) + ' м³/ч</b></div>';
+  html += '</div>';
+
+  html += '<div class="formula-block"><h3>4. Отклонение от проекта</h3>';
+  html += '<div class="formula">Δ = (' + L_rounded.toFixed(2) + ' − ' + L_project + ') / ' + L_project + ' × 100% = ' + deviation + '%</div>';
+  html += '<div class="formula">Допуск ≤10% → ' + (Math.abs(deviation) <= 10 ? '✓ НОРМА' : '✗ ПРЕВЫШЕНО') + '</div>';
+  html += '</div>';
+
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal').style.display = 'block';
+}
+
+function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+function exportToExcel() {
+  if (!currentData) return;
+  const { V_target, L_actual_calc, L_project, area, numPoints } = currentData;
+  
+  const num = (v) => v.toFixed(2).replace('.', ',');
+  const num4 = (v) => v.toFixed(4).replace('.', ',');
+  const cellNum = 'style="mso-number-format:0\\.00;"';
+  const cellNum4 = 'style="mso-number-format:0\\.0000;"';
+  
+  let html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel">';
+  html += '<head><meta charset="UTF-8">';
+  html += '<style>td,th{font-family:Calibri;font-size:11pt;} th{background:#4472C4;color:white;font-weight:bold;} .title{background:#D9E1F2;font-weight:bold;text-align:center;}</style>';
+  html += '</head><body>';
+  html += '<table border="1" cellspacing="0" cellpadding="4">';
+  
+  html += '<tr><td colspan="5" class="title">Протокол замеров скорости воздуха в воздуховоде</td></tr>';
+  html += '<tr><td>Форма:</td><td>' + (currentData.shape === 'circle' ? 'Круг' : 'Прямоугольник') + '</td><td>Размер:</td><td colspan="2">' + (currentData.shape === 'circle' ? 'Ø' + currentData.diameter + ' мм' : currentData.width + '×' + currentData.height + ' мм') + '</td></tr>';
+  html += '<tr><td>Площадь сечения:</td><td ' + cellNum4 + '>' + num4(area) + '</td><td>L проект:</td><td ' + cellNum + '>' + num(L_project) + '</td><td>м³/ч</td></tr>';
+   html += '<tr><td>V ср.:</td><td ' + cellNum + '>' + num(V_target) + '</td><td>м/с</td><td colspan="2"></td></tr>';
+  html += '<tr><td colspan="2">L факт (расчётный):</td><td ' + cellNum + '>' + num(L_actual_calc) + '</td><td colspan="2">м³/ч</td></tr>';
+  html += '<tr><td colspan="5"></td></tr>';
+  
+  html += '<tr><th>№ точки</th><th>Замер 1 (м/с)</th><th>Замер 2 (м/с)</th><th>Замер 3 (м/с)</th><th>Среднее по точке (м/с)</th></tr>';
+  
+  currentData.measurements.forEach(row => {
+    const avg = roundHalfUp((row.values[0] + row.values[1] + row.values[2]) / 3);
+    html += '<tr>';
+    html += '<td>' + row.index + '</td>';
+    html += '<td ' + cellNum + '>' + num(row.values[0]) + '</td>';
+    html += '<td ' + cellNum + '>' + num(row.values[1]) + '</td>';
+    html += '<td ' + cellNum + '>' + num(row.values[2]) + '</td>';
+    html += '<td ' + cellNum + ' style="font-weight:bold;">' + num(avg) + '</td>';
+    html += '</tr>';
+  });
+  
+  let sumAll = 0;
+  currentData.measurements.forEach(row => row.values.forEach(v => sumAll += v));
+  const totalAvg = roundHalfUp(sumAll / (numPoints * 3));
+  html += '<tr><td colspan="4" style="text-align:right;font-weight:bold;">Итоговая V ср:</td><td ' + cellNum + ' style="font-weight:bold;">' + num(totalAvg) + '</td></tr>';
+  
+  html += '</table></body></html>';
+  
+  const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'protokol_zamerov_' + Date.now() + '.xls';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+function shuffleArray(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
+
+document.getElementById('modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeModal(); });
+
+let isDragging = false, initialX, initialY;
+const modalContent = document.querySelector('.modal-content');
+document.getElementById('modal-header').addEventListener('mousedown', e => { 
+  initialX = e.clientX - modalContent.offsetLeft; 
+  initialY = e.clientY - modalContent.offsetTop; 
+  isDragging = true; 
+});
+document.addEventListener('mousemove', e => { 
+  if (isDragging) { 
+    e.preventDefault(); 
+    modalContent.style.left = (e.clientX - initialX) + 'px'; 
+    modalContent.style.top = (e.clientY - initialY) + 'px'; 
+    modalContent.style.position = 'absolute'; 
+  } 
+});
+document.addEventListener('mouseup', () => isDragging = false);
+
+applyDefaults();
+updateLActualCalc(); // Инициализация расчетного поля при загрузке
+
+document.querySelectorAll('input[name="inter_unit"]').forEach(radio => {
+  radio.addEventListener('change', function() {
+    const minField = document.getElementById('inter_min');
+    const maxField = document.getElementById('inter_max');
+    const d = getDefaultValues(numPoints || determinePoints());
+    
+    const shape = document.getElementById('shape').value;
+    const dia = parseFloat(document.getElementById('diameter').value) || 315;
+    const w = parseFloat(document.getElementById('width').value) || 400;
+    const h = parseFloat(document.getElementById('height').value) || 300;
+    const Va = parseFloat(document.getElementById('V_actual').value) || 8.50;
+    let area = shape === 'circle' ? Math.PI * Math.pow(dia/2000, 2) : (w/1000)*(h/1000);
+    const V = Va;
+    
+    if (this.value === 'ms') {
+      minField.value = (d.interMin * V).toFixed(2);
+      maxField.value = (d.interMax * V).toFixed(2);
+    } else {
+      minField.value = d.interMin;
+      maxField.value = d.interMax;
+    }
+    
+    minField.classList.remove('manual');
+    maxField.classList.remove('manual');
+    manualInter = false;
+  });
+});
+</script>
+</body>
+</html>
