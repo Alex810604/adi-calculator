@@ -3,6 +3,7 @@ const FILES_TO_CACHE = [
   './index.html',
   './calculator_Pressure.html',
   './calculator_Velocity.html',
+  './calculator_Velocity2.html',
   './manifest.json',
   './icon-192.jpg',
   './icon-512.jpg'
