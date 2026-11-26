@@ -15,7 +15,7 @@
   body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; display: flex; flex-direction: column; overflow: hidden; }
   
   .tabs { display: flex; background: #2c3e50; flex-shrink: 0; z-index: 10; }
-  .tab-btn { flex: 1; padding: 14px; border: none; background: transparent; color: #bdc3c7; font-size: 15px; font-weight: bold; cursor: pointer; border-bottom: 3px solid transparent; }
+  .tab-btn { flex: 1; padding: 14px; border: none; background: transparent; color: #bdc3c7; font-size: 14px; font-weight: bold; cursor: pointer; border-bottom: 3px solid transparent; }
   .tab-btn.active { color: white; background: #34495e; border-bottom: 3px solid #3498db; }
   .tab-btn:active { background: #1a252f; }
 
@@ -27,17 +27,23 @@
 <body>
 
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('pressure', this)">📊 Давление</button>
-    <button class="tab-btn" onclick="switchTab('velocity', this)">💨 Скорость</button>
+  <button class="tab-btn active" onclick="switchTab('pressure', this)">📊 Давление</button>
+  <button class="tab-btn" onclick="switchTab('velocity2', this)">💨 Скорость по V</button>
+  <button class="tab-btn" onclick="switchTab('velocity', this)">💨 Скорость по L</button>
   </div>
 
   <div id="pressure" class="tab-content active">
     <iframe src="./calculator_Pressure.html"></iframe>
   </div>
-  
+   
+  <div id="velocity2" class="tab-content">
+    <iframe src="./calculator_Velocity2.html"></iframe>
+  </div>
+
   <div id="velocity" class="tab-content">
     <iframe src="./calculator_Velocity.html"></iframe>
   </div>
+
 
   <script>
     function switchTab(tabId, btnElement) {
