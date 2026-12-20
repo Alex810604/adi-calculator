@@ -391,7 +391,7 @@ function updateLActualCalc() {
 let area;
 if (shape === 'circle') {
   if (!diameter) return;
-  area = Math.PI * Math.pow(diameter / 2000, 2);
+  area = 3.14 * Math.pow(diameter / 2000, 2);
 } else {
   if (!width || !height) return;
   area = (width / 1000) * (height / 1000);
@@ -441,7 +441,7 @@ function generate() {
   }
 
   let area;
-  if (shape === 'circle') area = Math.PI * Math.pow(diameter / 2000, 2);
+  if (shape === 'circle') area = 3.14 * Math.pow(diameter / 2000, 2);
   else area = (width / 1000) * (height / 1000);
   const area_rounded = Math.round(area * 10000) / 10000; 
   
@@ -751,7 +751,7 @@ function showCalculations() {
 
   let html = '<div class="formula-block"><h3>1. Площадь сечения</h3>';
   if (currentData.shape === 'circle') {
-    html += '<div class="formula">S = π × (D/2)² = π × (' + currentData.diameter + '/2000)² = ' + area.toFixed(4) + ' м²</div>';
+    html += '<div class="formula">S = π × (D/2)² = 3.14 × (' + currentData.diameter + '/2000)² = ' + area.toFixed(4) + ' м²</div>';
   } else {
     html += '<div class="formula">S = A × B = (' + currentData.width + '/1000) × (' + currentData.height + '/1000) = ' + area.toFixed(4) + ' м²</div>';
   }
@@ -867,7 +867,7 @@ document.querySelectorAll('input[name="inter_unit"]').forEach(radio => {
     const w = parseFloat(document.getElementById('width').value) || 400;
     const h = parseFloat(document.getElementById('height').value) || 300;
     const Va = parseFloat(document.getElementById('V_actual').value) || 8.50;
-    let area = shape === 'circle' ? Math.PI * Math.pow(dia/2000, 2) : (w/1000)*(h/1000);
+    let area = shape === 'circle' ? 3.14 * Math.pow(dia/2000, 2) : (w/1000)*(h/1000);
     const V = Va;
     
     if (this.value === 'ms') {
