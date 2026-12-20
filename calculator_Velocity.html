@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Генератор замеров скорости</title>
+<title>Генератор замеров скорости по L</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Segoe UI', Arial, sans-serif; background: #f5f5f5; padding: 20px; }
@@ -71,7 +71,7 @@
 </head>
 <body>
 <div class="container">
-  <h1>Генератор замеров скорости</h1>
+  <h1>Генератор замеров скорости по L</h1>
 
   <div class="section">
     <div class="section-title">Параметры воздуховода</div>
@@ -117,11 +117,11 @@
     <div class="fields">
       <div class="field">
         <label title="Минимальное значение скорости при замере">Нижний предел от Vср:</label>
-        <input type="number" id="inter_min" value="0.57" step="0.01" min="0">
+        <input type="number" id="inter_min" value="0.78" step="0.01" min="0">
       </div>
       <div class="field">
         <label title="Максимальное значение скорости при замере">Верхний предел от Vср:</label>
-        <input type="number" id="inter_max" value="1.43" step="0.01" min="0">
+        <input type="number" id="inter_max" value="1.18" step="0.01" min="0">
       </div>
     </div>
     <div class="unit-row">
@@ -131,7 +131,7 @@
   </div>
 
   <div class="section">
-    <div class="section-title">Интервал скорости внутри точек (горизонтально), м/с</div>
+    <div class="section-title">Интервал скорости для трёх точек (горизонтально), м/с</div>
     <div class="intra-group">
       <div class="intra-header">
         <div class="intra-col-label"></div>
@@ -194,10 +194,10 @@ function roundHalfUp(x) {
 
 function getDefaultValues(points) {
   switch(points) {
-    case 4:  return { interMin: 0.67, interMax: 1.33, deadDown: 0.00, maxDown: 0.10, deadUp: 0.00, maxUp: 0.15 };
-    case 8:  return { interMin: 0.57, interMax: 1.43, deadDown: 0.00, maxDown: 0.10, deadUp: 0.00, maxUp: 0.15 };
-    case 16: return { interMin: 0.48, interMax: 1.52, deadDown: 0.00, maxDown: 0.10, deadUp: 0.00, maxUp: 0.15 };
-    default: return { interMin: 0.67, interMax: 1.33, deadDown: 0.00, maxDown: 0.10, deadUp: 0.00, maxUp: 0.15 };
+    case 4:  return { interMin: 0.81, interMax: 1.18, deadDown: 0.00, maxDown: 0.10, deadUp: 0.00, maxUp: 0.15 };
+    case 8:  return { interMin: 0.78, interMax: 1.22, deadDown: 0.00, maxDown: 0.10, deadUp: 0.00, maxUp: 0.15 };
+    case 16: return { interMin: 0.76, interMax: 1.24, deadDown: 0.00, maxDown: 0.10, deadUp: 0.00, maxUp: 0.15 };
+    default: return { interMin: 0.83, interMax: 1.17, deadDown: 0.00, maxDown: 0.10, deadUp: 0.00, maxUp: 0.15 };
   }
 }
 
@@ -300,7 +300,7 @@ function generate() {
   }
 
   let area;
-  if (shape === 'circle') area = Math.PI * Math.pow(diameter / 2000, 2);
+  if (shape === 'circle') area = 3.14 * Math.pow(diameter / 2000, 2);
   else area = (width / 1000) * (height / 1000);
   const area_rounded = Math.round(area * 10000) / 10000; // Округляем площадь до 4 знаков
   const V_target = L_actual / (area_rounded * 3600); // Используем округленную площадь
@@ -551,7 +551,7 @@ function showCalculations() {
 
   let html = '<div class="formula-block"><h3>1. Площадь сечения</h3>';
   if (currentData.shape === 'circle') {
-    html += '<div class="formula">S = π × (D/2)² = π × (' + currentData.diameter + '/2000)² = ' + area.toFixed(4) + ' м²</div>';
+    html += '<div class="formula">S = π × (D/2)² = 3.14 × (' + currentData.diameter + '/2000)² = ' + area.toFixed(4) + ' м²</div>';
   } else {
     html += '<div class="formula">S = A × B = (' + currentData.width + '/1000) × (' + currentData.height + '/1000) = ' + area.toFixed(4) + ' м²</div>';
   }
@@ -678,7 +678,7 @@ document.querySelectorAll('input[name="inter_unit"]').forEach(radio => {
     const w = parseFloat(document.getElementById('width').value) || 400;
     const h = parseFloat(document.getElementById('height').value) || 300;
     const La = parseFloat(document.getElementById('L_actual').value) || 2361;
-    let area = shape === 'circle' ? Math.PI * Math.pow(dia/2000, 2) : (w/1000)*(h/1000);
+    let area = shape === 'circle' ? 3.14 * Math.pow(dia/2000, 2) : (w/1000)*(h/1000);
     const V = La / (area * 3600);
     
     if (this.value === 'ms') {
