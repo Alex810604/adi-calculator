@@ -400,7 +400,7 @@ function getKphiFromTable(t, phi) {
 function determinePoints(shape, diameter, width, height) {
   let z, sizeInfo, area, coords, minF, maxF;
   if (shape === 'circle') {
-    area = Math.PI * Math.pow(diameter / 1000 / 2, 2);
+    area = 3.14 * Math.pow(diameter / 1000 / 2, 2);
     if (diameter <= 300) {
       z = 4; sizeInfo = `Круг Ø${diameter} мм (≤300) → 4 точки`;
       coords = ["0,224D", "0,776D", "0,224D*", "0,776D*"];
