@@ -1,4 +1,4 @@
-const CACHE_NAME = 'adi-calc-v5';
+const CACHE_NAME = 'adi-calc-v6';
 const FILES_TO_CACHE = [
   './index.html',
   './calculator_Pressure.html',
